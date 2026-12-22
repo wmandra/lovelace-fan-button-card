@@ -46,6 +46,8 @@ EVALUATE = """async()=>{
   out.off={spin:q(e,'.icon').classList.contains('spin'),secondary:q(e,'.secondary').textContent};
   e=mk({entity:'fan.fast'});
   out.fast=q(e,'.icon').style.getPropertyValue('--fan-spin-duration');
+  out.speeds=[25,33,66].map(p=>q(mk({entity:'fan.on'},hass({'fan.on':S('on',{friendly_name:'X',percentage:p})})),'.icon').style.getPropertyValue('--fan-spin-duration'));
+  out.no_pct_speed=q(mk({entity:'fan.on'},hass({'fan.on':S('on',{friendly_name:'X'})})),'.icon').style.getPropertyValue('--fan-spin-duration');
   e=mk({entity:'fan.on',animate_icon:false});
   out.no_anim=q(e,'.icon').classList.contains('spin');
 
@@ -185,13 +187,15 @@ EVALUATE = """async()=>{
 
 EXPECT = {
     "defaults": {"name": "Master Bedroom Fan Ceiling", "secondary": "On", "spin": True,
-                 "height": "97px", "duration": "1.2s"},
+                 "height": "97px", "duration": "0.943s"},
     "bg_defaults": ["rgb(62, 71, 88)", "rgb(41, 42, 46)"],
     "bg_follow_off": ["", ""],
     "bg_follow_off_base": True,
     "off": {"spin": False, "secondary": "Off"},
-    "fast": "0.6s",
+    "fast": "0.667s",
     "no_anim": False,
+    "speeds": ["1.333s", "1.161s", "0.821s"],
+    "no_pct_speed": "0.667s",
     "height": "60px",
     "height_fallback": "97px",
     "icon_on": "var(--red-color)",

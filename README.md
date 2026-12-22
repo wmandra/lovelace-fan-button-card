@@ -13,8 +13,8 @@ tablet.
 
 ## Features
 
-- Icon that spins while the fan is on, faster at a higher speed (100% turns in 0.6 s, 50% in 1.2 s; can be turned
-  off).
+- Icon that spins while the fan is on, faster at a higher speed (the same curve as the Mushroom fan card: 100% turns in 0.67 s, 50% in
+  0.94 s, 25% in 1.33 s; can be turned off).
 - Background that follows on/off (a toggle; off keeps Home Assistant's own
   card background). The two colors default to `#3e4758` and `#292a2e` and can be
   changed in YAML with any CSS color or theme name.

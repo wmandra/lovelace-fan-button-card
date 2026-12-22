@@ -203,7 +203,7 @@ class FanButtonCard extends HTMLElement {
         }
 
         .icon.spin {
-          animation: fan-spin var(--fan-spin-duration, 0.8s) linear infinite;
+          animation: fan-spin var(--fan-spin-duration, 0.667s) linear infinite;
         }
 
         @keyframes fan-spin {
@@ -486,9 +486,13 @@ class FanButtonCard extends HTMLElement {
     const spin = on && config.animate_icon !== false;
     this._iconEl.classList.toggle("spin", spin);
     if (spin) {
-      // Faster at a higher speed: 100% turns in 0.6 s, 50% in 1.2 s, 25% in 2.4 s.
-      const pct = Number(entity.attributes?.percentage);
-      const duration = pct > 0 ? Math.min(Math.max(60 / pct, 0.4), 4) : 0.8;
+      // Same curve as the Mushroom fan card: speed = 1.5 * sqrt(percentage / 100)
+      // turns per second, so 100% turns in 0.67 s, 50% in 0.94 s, 25% in 1.33 s.
+      // A fan with no percentage turns as if at 100%.
+      const raw = Number(entity.attributes?.percentage);
+      const pct = Number.isFinite(raw) && raw > 0 ? raw : 100;
+      const speed = 1.5 * Math.sqrt(pct / 100);
+      const duration = (1 / speed).toFixed(3);
       this._iconEl.style.setProperty("--fan-spin-duration", `${duration}s`);
     } else {
       this._iconEl.style.removeProperty("--fan-spin-duration");
