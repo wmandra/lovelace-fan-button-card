@@ -66,9 +66,11 @@ EVALUATE = """async()=>{
     return {text:s.textContent,hidden:s.style.display==='none',time:q(x,'ha-relative-time')?q(x,'ha-relative-time').datetime.toISOString():null}};
   out.secondary={state:sec('state'),percentage:sec('percentage'),preset:sec('preset_mode'),preset2:sec('preset-mode'),
     direction:sec('direction'),oscillating:sec('oscillating'),attribute:sec('attribute',{attribute:'percentage_step'}),
-    attribute_none:sec('attribute'),none:sec('none'),changed:sec('last-changed'),updated:sec('last_updated')};
+    attribute_none:sec('attribute'),none:sec('none'),hidden_flag:sec('state',{show_secondary_info:false}),changed:sec('last-changed'),updated:sec('last_updated')};
   e=mk({entity:'fan.off',secondary_info:'percentage'});
   out.pct_off=q(e,'.secondary').textContent;
+  out.pct_gone=q(mk({entity:'fan.gone',secondary_info:'percentage'}),'.secondary').textContent;
+  out.pct_on_no_pct=q(mk({entity:'fan.on',secondary_info:'percentage'},hass({'fan.on':S('on',{friendly_name:'X'})})),'.secondary').textContent;
   let bad=null;try{mk({entity:'fan.on',secondary_info:'bogus'})}catch(err){bad=err.message}
   out.bad_secondary=bad;
 
@@ -79,7 +81,10 @@ EVALUATE = """async()=>{
     entity_only:nm([{type:'entity'}]),
     area_text:nm([{type:'area'},{type:'text',text:'Fan'}]),
     unknown_type:nm([{type:'wat'}]),
-    none:nm(undefined)};
+    none:nm(undefined),empty_string:nm('')};
+  const parts=(np,name)=>q(mk({entity:'fan.on',name_parts:np,...(name===undefined?{}:{name})}),'.name').textContent;
+  out.parts={area:parts(['area']),order:parts(['entity','area']),all:parts(['area','device','entity']),
+    empty:parts([]),text_wins:parts(['area'],'Mine'),composable_loses:q(mk({entity:'fan.on',name:[{type:'device'}],name_parts:['area']}),'.name').textContent};
   const noreg=mk({entity:'fan.off',name:[{type:'area'},{type:'device'}]});
   out.names_noreg=q(noreg,'.name').textContent;
   e=mk({entity:'fan.on',name:[{type:'entity'}]},hass(states,{entities:{},devices:{},areas:{}}));
@@ -146,7 +151,13 @@ EVALUATE = """async()=>{
   let err=null;try{document.createElement('fan-button-card').setConfig({})}catch(x){err=x.message}
   out.no_entity=err;
   const C=customElements.get('fan-button-card');
-  out.form=C.getConfigForm().schema.map(s=>s.name);
+  const form=C.getConfigForm();
+  out.form=form.schema.map(s=>s.name);
+  const flat=form.schema.flatMap(s=>s.schema?s.schema.map(x=>x.name):[s.name]);
+  out.labels_missing=flat.filter(n=>!form.computeLabel({name:n}));
+  const assertOk=(c)=>{try{form.assertConfig(c);return true}catch(x){return x.message}};
+  out.assert={string:assertOk({entity:'fan.on',name:'A'}),none:assertOk({entity:'fan.on'}),parts:assertOk({entity:'fan.on',name_parts:['area']}),
+    object:assertOk({entity:'fan.on',name:{type:'area'}})!==true,list:assertOk({entity:'fan.on',name:[{type:'area'}]})!==true};
   out.stub=C.getStubConfig();
   out.registered=window.customCards.map(c=>c.type);
   return out;
@@ -163,13 +174,20 @@ EXPECT = {
     "height_fallback": "97px",
     "icon_on": "var(--red-color)",
     "icon_off": "rgb(17, 17, 17)",
-    "pct_off": "0%",
+    "pct_off": "Off",
+    "pct_gone": "Unavailable",
+    "pct_on_no_pct": "On",
     "bad_secondary": "fan-button-card: secondary_info must be one of state, last-changed, last-updated, percentage, preset-mode, direction, oscillating, attribute, none.",
     "names": {"string": "Custom", "area": "Master Bedroom",
               "list": "Master Bedroom Master Bedroom Fan Ceiling",
               "entity_only": "Ceiling", "area_text": "Master Bedroom Fan",
               "unknown_type": "Master Bedroom Fan Ceiling",
-              "none": "Master Bedroom Fan Ceiling"},
+              "none": "Master Bedroom Fan Ceiling", "empty_string": "Master Bedroom Fan Ceiling"},
+    "parts": {"area": "Master Bedroom", "order": "Ceiling Master Bedroom",
+              "all": "Master Bedroom Master Bedroom Fan Ceiling", "empty": "Master Bedroom Fan Ceiling",
+              "text_wins": "Mine", "composable_loses": "Master Bedroom"},
+    "labels_missing": [],
+    "assert": {"string": True, "none": True, "parts": True, "object": True, "list": True},
     "names_noreg": "Fan Off",
     "entity_stripped": "Master Bedroom Fan Ceiling",
     "missing": {"name": "fan.nope", "secondary": "—", "icon": "mdi:fan", "opacity": "0.6"},
@@ -189,8 +207,8 @@ EXPECT = {
     "registry_updates": 2,
     "no_formatter": "on",
     "no_entity": "fan-button-card: 'entity' is required.",
-    "form": ["entity", "icon", "secondary_info", "animate_icon", "appearance"],
-    "stub": {"entity": "", "secondary_info": "state", "animate_icon": True},
+    "form": ["entity", "name_group", "icon", "show_secondary_info", "secondary_info", "animate_icon", "appearance"],
+    "stub": {"entity": "", "show_secondary_info": True, "secondary_info": "state", "animate_icon": True},
     "registered": ["fan-button-card"],
 }
 
@@ -220,6 +238,8 @@ def check(out):
             failures.append(f"secondary {k}: expected {v!r}, got {sec[k]['text']!r}")
     if sec["attribute_none"]["text"] != "":
         failures.append("secondary attribute without a name should be empty")
+    if not sec["hidden_flag"]["hidden"] or sec["hidden_flag"]["text"] != "":
+        failures.append("show_secondary_info: false should hide the line")
     if not sec["none"]["hidden"] or sec["state"]["hidden"]:
         failures.append("secondary none should hide the line, state should show it")
     if sec["changed"]["time"] != "2026-12-22T10:00:00.000Z":
