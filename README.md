@@ -75,7 +75,8 @@ background_off: "#292a2e"
 | `background_off` | the card background | CSS color or theme name. |
 | `icon_color_on` | `primary` | CSS color or theme name. |
 | `icon_color_off` | the theme's state icon color | CSS color or theme name. |
-| `secondary_info` | `state` | One of the values below. `none` hides the line. |
+| `show_secondary_info` | `true` | `false` hides the secondary line. |
+| `secondary_info` | `state` | One of the values below. `none` also hides the line. |
 | `attribute` | | Attribute to show when `secondary_info` is `attribute`. |
 | `tap_action` | `{action: toggle}` | `toggle`, `more-info` or `none`. |
 | `hold_action` | `{action: more-info}` | `toggle`, `more-info` or `none`. |

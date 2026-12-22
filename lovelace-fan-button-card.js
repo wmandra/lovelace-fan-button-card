@@ -14,6 +14,7 @@
 //   background_off: ...
 //   icon_color_on: primary              # default: primary
 //   icon_color_off: ...                 # default: the theme's state icon color
+//   show_secondary_info: true           # false hides the line
 //   secondary_info: state               # state | last-changed | last-updated |
 //                                       # percentage | preset-mode | direction |
 //                                       # oscillating | attribute | none
@@ -44,6 +45,7 @@ const DEFAULTS = {
   background_off: "var(--ha-card-background, var(--card-background-color))",
   icon_color_on: "var(--primary-color)",
   icon_color_off: "var(--state-icon-color)",
+  show_secondary_info: true,
   secondary_info: "state",
   tap_action: { action: "toggle" },
   hold_action: { action: "more-info" },
@@ -65,9 +67,10 @@ const HOLD_MS = 500;
 
 const EDITOR_LABELS = {
   entity: "Entity",
-  name: "Name (text)",
-  name_parts: "Name parts",
+  name: "Custom name",
+  name_parts: "Name parts (composed)",
   icon: "Icon",
+  show_secondary_info: "Show secondary info",
   secondary_info: "Secondary info",
   animate_icon: "Animate icon",
   height: "Height",
@@ -78,8 +81,8 @@ const EDITOR_LABELS = {
 };
 
 const EDITOR_HELPERS = {
-  name: "Leave empty to use the name parts, or the entity's name.",
-  name_parts: "Area, device and entity, in this order, joined with spaces.",
+  name: "Text shown instead of the composed name. Leave empty to use the name parts.",
+  name_parts: "Area, device and entity in the order added, joined with spaces. Drag to reorder.",
   height: "A CSS length, for example 97px.",
 };
 
@@ -402,8 +405,9 @@ class FanButtonCard extends HTMLElement {
   _setSecondary(entity) {
     const el = this._secondaryEl;
     const mode = this._config.secondary_info;
-    el.style.display = mode === "none" ? "none" : "";
-    if (mode === "none") {
+    const hidden = mode === "none" || this._config.show_secondary_info === false;
+    el.style.display = hidden ? "none" : "";
+    if (hidden) {
       el.textContent = "";
       this._timeEl = undefined;
       return;
@@ -503,7 +507,6 @@ class FanButtonCard extends HTMLElement {
                 select: {
                   multiple: true,
                   reorder: true,
-                  mode: "list",
                   options: [
                     { value: "area", label: "Area" },
                     { value: "device", label: "Device" },
@@ -515,6 +518,7 @@ class FanButtonCard extends HTMLElement {
           ],
         },
         { name: "icon", selector: { icon: {} } },
+        { name: "show_secondary_info", selector: { boolean: {} } },
         {
           name: "secondary_info",
           selector: {
@@ -556,6 +560,7 @@ class FanButtonCard extends HTMLElement {
   static getStubConfig() {
     return {
       entity: "",
+      show_secondary_info: true,
       secondary_info: "state",
       animate_icon: true,
     };

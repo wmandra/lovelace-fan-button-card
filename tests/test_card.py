@@ -66,7 +66,7 @@ EVALUATE = """async()=>{
     return {text:s.textContent,hidden:s.style.display==='none',time:q(x,'ha-relative-time')?q(x,'ha-relative-time').datetime.toISOString():null}};
   out.secondary={state:sec('state'),percentage:sec('percentage'),preset:sec('preset_mode'),preset2:sec('preset-mode'),
     direction:sec('direction'),oscillating:sec('oscillating'),attribute:sec('attribute',{attribute:'percentage_step'}),
-    attribute_none:sec('attribute'),none:sec('none'),changed:sec('last-changed'),updated:sec('last_updated')};
+    attribute_none:sec('attribute'),none:sec('none'),hidden_flag:sec('state',{show_secondary_info:false}),changed:sec('last-changed'),updated:sec('last_updated')};
   e=mk({entity:'fan.off',secondary_info:'percentage'});
   out.pct_off=q(e,'.secondary').textContent;
   let bad=null;try{mk({entity:'fan.on',secondary_info:'bogus'})}catch(err){bad=err.message}
@@ -203,8 +203,8 @@ EXPECT = {
     "registry_updates": 2,
     "no_formatter": "on",
     "no_entity": "fan-button-card: 'entity' is required.",
-    "form": ["entity", "name_group", "icon", "secondary_info", "animate_icon", "appearance"],
-    "stub": {"entity": "", "secondary_info": "state", "animate_icon": True},
+    "form": ["entity", "name_group", "icon", "show_secondary_info", "secondary_info", "animate_icon", "appearance"],
+    "stub": {"entity": "", "show_secondary_info": True, "secondary_info": "state", "animate_icon": True},
     "registered": ["fan-button-card"],
 }
 
@@ -234,6 +234,8 @@ def check(out):
             failures.append(f"secondary {k}: expected {v!r}, got {sec[k]['text']!r}")
     if sec["attribute_none"]["text"] != "":
         failures.append("secondary attribute without a name should be empty")
+    if not sec["hidden_flag"]["hidden"] or sec["hidden_flag"]["text"] != "":
+        failures.append("show_secondary_info: false should hide the line")
     if not sec["none"]["hidden"] or sec["state"]["hidden"]:
         failures.append("secondary none should hide the line, state should show it")
     if sec["changed"]["time"] != "2026-12-22T10:00:00.000Z":
