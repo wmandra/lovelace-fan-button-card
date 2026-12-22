@@ -20,7 +20,8 @@ tablet.
 - Secondary info: the state, last changed, last updated, speed percentage,
   preset mode, direction, oscillating, any attribute, or none.
 - Composable names (area, device, entity, text parts in any order), or a plain
-  string. The visual editor has an ordered picker for area, device and entity.
+  string. The visual editor uses Home Assistant's own name selector (Composed or
+  Custom), the same as the core cards.
 - Tap toggles the fan, hold opens more-info (both configurable). Keyboard:
   Enter and Space.
 - Visual editor support for the common options.
@@ -54,8 +55,8 @@ theme:
 ```yaml
 type: custom:fan-button-card
 entity: fan.master_bedroom_fan
-name_parts:
-  - area
+name:
+  type: area
 height: 97px
 background_on: "#3e4758"
 background_off: "#292a2e"
@@ -66,8 +67,7 @@ background_off: "#292a2e"
 | Option | Default | Description |
 | --- | --- | --- |
 | `entity` | required | The fan (other toggleable entities also work). |
-| `name` | the entity's friendly name | A string, or a composable name (below). A string wins over `name_parts`. |
-| `name_parts` | | Ordered list of `area`, `device`, `entity`: the composable name as the visual editor sets it. |
+| `name` | the entity's friendly name | A string, or a composable name (below). |
 | `icon` | the entity's own icon | Any `mdi:` icon. |
 | `height` | `97px` | CSS length. |
 | `animate_icon` | `true` | Spin the icon while the entity is `on`. |
@@ -99,6 +99,7 @@ name:
   - type: area
   - type: device
   - type: entity
+  - type: floor
   - type: text
     text: Fan
 ```
@@ -107,19 +108,10 @@ The parts are joined with spaces. A single `{type: area}` is accepted too.
 Parts with no value (a device with no area, for example) are skipped, and a
 name that ends up empty falls back to the friendly name.
 
-The visual editor sets the same thing with `name_parts`, an ordered list:
-
-```yaml
-name_parts:
-  - area
-  - device
-  - entity
-```
-
-A plain text `name` wins over `name_parts`, which wins over a composable
-`name`. A card whose `name` is a composable list or object opens in the code
-editor (the text field could not show it); use `name_parts` for the visual
-editor, or keep the YAML.
+The visual editor's **Name** field is Home Assistant's own name selector, so a
+composed name (area, device, entity and floor chips) or a custom text name is
+set there, and stored in this form. A `floor` part gives the name of the area's
+floor.
 
 ### Replacing a Mushroom fan card with card-mod
 

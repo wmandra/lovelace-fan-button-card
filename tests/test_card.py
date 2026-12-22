@@ -82,9 +82,8 @@ EVALUATE = """async()=>{
     area_text:nm([{type:'area'},{type:'text',text:'Fan'}]),
     unknown_type:nm([{type:'wat'}]),
     none:nm(undefined),empty_string:nm('')};
-  const parts=(np,name)=>q(mk({entity:'fan.on',name_parts:np,...(name===undefined?{}:{name})}),'.name').textContent;
-  out.parts={area:parts(['area']),order:parts(['entity','area']),all:parts(['area','device','entity']),
-    empty:parts([]),text_wins:parts(['area'],'Mine'),composable_loses:q(mk({entity:'fan.on',name:[{type:'device'}],name_parts:['area']}),'.name').textContent};
+  out.floor=q(mk({entity:'fan.on',name:[{type:'floor'},{type:'area'}]},hass(states,{floors:{f1:{name:'Upstairs'}},areas:{a1:{name:'Master Bedroom',floor_id:'f1'}}})),'.name').textContent;
+  out.floor_none=q(mk({entity:'fan.on',name:[{type:'floor'}]}),'.name').textContent;
   const noreg=mk({entity:'fan.off',name:[{type:'area'},{type:'device'}]});
   out.names_noreg=q(noreg,'.name').textContent;
   e=mk({entity:'fan.on',name:[{type:'entity'}]},hass(states,{entities:{},devices:{},areas:{}}));
@@ -155,9 +154,8 @@ EVALUATE = """async()=>{
   out.form=form.schema.map(s=>s.name);
   const flat=form.schema.flatMap(s=>s.schema?s.schema.map(x=>x.name):[s.name]);
   out.labels_missing=flat.filter(n=>!form.computeLabel({name:n}));
-  const assertOk=(c)=>{try{form.assertConfig(c);return true}catch(x){return x.message}};
-  out.assert={string:assertOk({entity:'fan.on',name:'A'}),none:assertOk({entity:'fan.on'}),parts:assertOk({entity:'fan.on',name_parts:['area']}),
-    object:assertOk({entity:'fan.on',name:{type:'area'}})!==true,list:assertOk({entity:'fan.on',name:[{type:'area'}]})!==true};
+  const nameField=form.schema.find(x=>x.name==='name');
+  out.name_selector=[Object.keys(nameField.selector)[0],nameField.context.entity];
   out.stub=C.getStubConfig();
   out.registered=window.customCards.map(c=>c.type);
   return out;
@@ -183,11 +181,10 @@ EXPECT = {
               "entity_only": "Ceiling", "area_text": "Master Bedroom Fan",
               "unknown_type": "Master Bedroom Fan Ceiling",
               "none": "Master Bedroom Fan Ceiling", "empty_string": "Master Bedroom Fan Ceiling"},
-    "parts": {"area": "Master Bedroom", "order": "Ceiling Master Bedroom",
-              "all": "Master Bedroom Master Bedroom Fan Ceiling", "empty": "Master Bedroom Fan Ceiling",
-              "text_wins": "Mine", "composable_loses": "Master Bedroom"},
+    "floor": "Upstairs Master Bedroom",
+    "floor_none": "Master Bedroom Fan Ceiling",
     "labels_missing": [],
-    "assert": {"string": True, "none": True, "parts": True, "object": True, "list": True},
+    "name_selector": ["entity_name", "entity"],
     "names_noreg": "Fan Off",
     "entity_stripped": "Master Bedroom Fan Ceiling",
     "missing": {"name": "fan.nope", "secondary": "—", "icon": "mdi:fan", "opacity": "0.6"},
@@ -207,7 +204,7 @@ EXPECT = {
     "registry_updates": 2,
     "no_formatter": "on",
     "no_entity": "fan-button-card: 'entity' is required.",
-    "form": ["entity", "name_group", "icon", "show_secondary_info", "secondary_info", "animate_icon", "appearance"],
+    "form": ["entity", "name", "icon", "show_secondary_info", "secondary_info", "animate_icon", "appearance"],
     "stub": {"entity": "", "show_secondary_info": True, "secondary_info": "state", "animate_icon": True},
     "registered": ["fan-button-card"],
 }

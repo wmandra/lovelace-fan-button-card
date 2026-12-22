@@ -6,7 +6,6 @@
 //   type: custom:fan-button-card
 //   entity: fan.master_bedroom_fan      # required
 //   name: ...                           # text, or a composable name (below)
-//   name_parts: [area, device]          # composable name from the editor
 //   icon: mdi:fan                       # default: the entity's own icon
 //   height: 97px                        # CSS length
 //   animate_icon: true                  # spin the icon while the fan is on
@@ -28,15 +27,13 @@
 //     - type: area
 //     - type: device
 //     - type: entity
+//     - type: floor
 //     - type: text
 //       text: Fan
 //
-// A single {type: area} is also accepted. The visual editor sets the same
-// thing with name_parts, an ordered list of area, device and entity:
-//
-//   name_parts: [area, device, entity]
-//
-// A plain text name wins over name_parts, which wins over a composable name.
+// A single {type: area} is also accepted, and so is {type: floor}. The visual
+// editor uses Home Assistant's own name selector (Composed or Custom), which
+// stores exactly this.
 
 const DEFAULTS = {
   height: "97px",
@@ -67,8 +64,7 @@ const HOLD_MS = 500;
 
 const EDITOR_LABELS = {
   entity: "Entity",
-  name: "Custom name",
-  name_parts: "Name parts (composed)",
+  name: "Name",
   icon: "Icon",
   show_secondary_info: "Show secondary info",
   secondary_info: "Secondary info",
@@ -81,8 +77,6 @@ const EDITOR_LABELS = {
 };
 
 const EDITOR_HELPERS = {
-  name: "Text shown instead of the composed name. Leave empty to use the name parts.",
-  name_parts: "Area, device and entity in the order added, joined with spaces. Drag to reorder.",
   height: "A CSS length, for example 97px.",
 };
 
@@ -122,7 +116,7 @@ class FanButtonCard extends HTMLElement {
     // hass is set on every state change in the system. Only redraw when this
     // card's entity, or the registries that supply its names, changed.
     const entity = this._getEntity();
-    const registries = [hass?.entities, hass?.devices, hass?.areas];
+    const registries = [hass?.entities, hass?.devices, hass?.areas, hass?.floors];
     const same =
       entity === this._entity &&
       registries.every((r, i) => r === this._registries[i]);
@@ -328,12 +322,8 @@ class FanButtonCard extends HTMLElement {
   // The name shown: a plain string, or the parts of a composable name joined
   // with spaces. Falls back to the entity's friendly name.
   _name(entity) {
-    let cfg = this._config.name;
+    const cfg = this._config.name;
     if (typeof cfg === "string" && cfg !== "") return cfg;
-    const picked = this._config.name_parts;
-    if (Array.isArray(picked) && picked.length) {
-      cfg = picked.map((type) => ({ type }));
-    }
 
     const id = this._config.entity;
     const friendly = entity?.attributes?.friendly_name ?? id;
@@ -353,6 +343,9 @@ class FanButtonCard extends HTMLElement {
       switch (part?.type) {
         case "area":
           value = area?.name;
+          break;
+        case "floor":
+          value = area?.floor_id ? h?.floors?.[area.floor_id]?.name : undefined;
           break;
         case "device":
           value = deviceName;
@@ -462,7 +455,12 @@ class FanButtonCard extends HTMLElement {
     const config = this._config;
     const entity = this._getEntity();
     this._entity = entity;
-    this._registries = [this._hass?.entities, this._hass?.devices, this._hass?.areas];
+    this._registries = [
+      this._hass?.entities,
+      this._hass?.devices,
+      this._hass?.areas,
+      this._hass?.floors,
+    ];
 
     const on = entity?.state === "on";
     const name = this._name(entity);
@@ -496,27 +494,9 @@ class FanButtonCard extends HTMLElement {
       schema: [
         { name: "entity", required: true, selector: { entity: { domain: "fan" } } },
         {
-          type: "expandable",
-          name: "name_group",
-          title: "Name",
-          flatten: true,
-          schema: [
-            { name: "name", selector: { text: {} } },
-            {
-              name: "name_parts",
-              selector: {
-                select: {
-                  multiple: true,
-                  reorder: true,
-                  options: [
-                    { value: "area", label: "Area" },
-                    { value: "device", label: "Device" },
-                    { value: "entity", label: "Entity" },
-                  ],
-                },
-              },
-            },
-          ],
+          name: "name",
+          selector: { entity_name: {} },
+          context: { entity: "entity" },
         },
         { name: "icon", selector: { icon: {} } },
         { name: "show_secondary_info", selector: { boolean: {} } },
@@ -546,15 +526,6 @@ class FanButtonCard extends HTMLElement {
       ],
       computeLabel: (schema) => EDITOR_LABELS[schema.name],
       computeHelper: (schema) => EDITOR_HELPERS[schema.name],
-      // A composable name written in YAML cannot be shown in a text field, so
-      // such a card opens in the code editor instead of being overwritten.
-      assertConfig: (config) => {
-        if (config.name !== undefined && typeof config.name !== "string") {
-          throw new Error(
-            "A composable name in 'name' is edited in YAML. Use 'name_parts' for the visual editor."
-          );
-        }
-      },
     };
   }
 
