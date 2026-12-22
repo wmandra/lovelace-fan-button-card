@@ -69,6 +69,8 @@ EVALUATE = """async()=>{
     attribute_none:sec('attribute'),none:sec('none'),hidden_flag:sec('state',{show_secondary_info:false}),changed:sec('last-changed'),updated:sec('last_updated')};
   e=mk({entity:'fan.off',secondary_info:'percentage'});
   out.pct_off=q(e,'.secondary').textContent;
+  out.pct_gone=q(mk({entity:'fan.gone',secondary_info:'percentage'}),'.secondary').textContent;
+  out.pct_on_no_pct=q(mk({entity:'fan.on',secondary_info:'percentage'},hass({'fan.on':S('on',{friendly_name:'X'})})),'.secondary').textContent;
   let bad=null;try{mk({entity:'fan.on',secondary_info:'bogus'})}catch(err){bad=err.message}
   out.bad_secondary=bad;
 
@@ -172,7 +174,9 @@ EXPECT = {
     "height_fallback": "97px",
     "icon_on": "var(--red-color)",
     "icon_off": "rgb(17, 17, 17)",
-    "pct_off": "0%",
+    "pct_off": "Off",
+    "pct_gone": "Unavailable",
+    "pct_on_no_pct": "On",
     "bad_secondary": "fan-button-card: secondary_info must be one of state, last-changed, last-updated, percentage, preset-mode, direction, oscillating, attribute, none.",
     "names": {"string": "Custom", "area": "Master Bedroom",
               "list": "Master Bedroom Master Bedroom Fan Ceiling",

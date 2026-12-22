@@ -440,10 +440,11 @@ class FanButtonCard extends HTMLElement {
     if (mode === "state") {
       text = this._formatState(entity);
     } else if (mode === "percentage") {
+      // Only an "on" fan shows its speed; off (or unavailable) shows the state.
       text =
-        a.percentage === undefined || a.percentage === null
-          ? this._formatState(entity)
-          : `${a.percentage}%`;
+        entity?.state === "on" && a.percentage !== undefined && a.percentage !== null
+          ? `${a.percentage}%`
+          : this._formatState(entity);
     } else if (mode === "preset-mode") {
       text = this._formatAttribute(entity, "preset_mode");
     } else if (mode === "direction") {

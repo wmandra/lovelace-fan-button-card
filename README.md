@@ -81,6 +81,9 @@ background_off: "#292a2e"
 | `tap_action` | `{action: toggle}` | `toggle`, `more-info` or `none`. |
 | `hold_action` | `{action: more-info}` | `toggle`, `more-info` or `none`. |
 
+The `percentage` value shows the speed ("50%") while the fan is on and the state
+("Off") otherwise.
+
 Secondary info values: `state`, `last-changed`, `last-updated`, `percentage`,
 `preset-mode`, `direction`, `oscillating`, `attribute`, `none`. Underscores
 work as well as hyphens. Times use Home Assistant's relative time ("an hour
