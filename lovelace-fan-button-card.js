@@ -203,7 +203,7 @@ class FanButtonCard extends HTMLElement {
         }
 
         .icon.spin {
-          animation: fan-spin var(--fan-spin-duration, 1s) linear infinite;
+          animation: fan-spin var(--fan-spin-duration, 0.8s) linear infinite;
         }
 
         @keyframes fan-spin {
@@ -486,9 +486,9 @@ class FanButtonCard extends HTMLElement {
     const spin = on && config.animate_icon !== false;
     this._iconEl.classList.toggle("spin", spin);
     if (spin) {
-      // Faster at a higher speed: 100% turns once a second, 50% every two.
+      // Faster at a higher speed: 100% turns in 0.6 s, 50% in 1.2 s, 25% in 2.4 s.
       const pct = Number(entity.attributes?.percentage);
-      const duration = pct > 0 ? Math.min(Math.max(100 / pct, 0.5), 6) : 1;
+      const duration = pct > 0 ? Math.min(Math.max(60 / pct, 0.4), 4) : 0.8;
       this._iconEl.style.setProperty("--fan-spin-duration", `${duration}s`);
     } else {
       this._iconEl.style.removeProperty("--fan-spin-duration");

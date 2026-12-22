@@ -185,12 +185,12 @@ EVALUATE = """async()=>{
 
 EXPECT = {
     "defaults": {"name": "Master Bedroom Fan Ceiling", "secondary": "On", "spin": True,
-                 "height": "97px", "duration": "2s"},
+                 "height": "97px", "duration": "1.2s"},
     "bg_defaults": ["rgb(62, 71, 88)", "rgb(41, 42, 46)"],
     "bg_follow_off": ["", ""],
     "bg_follow_off_base": True,
     "off": {"spin": False, "secondary": "Off"},
-    "fast": "1s",
+    "fast": "0.6s",
     "no_anim": False,
     "height": "60px",
     "height_fallback": "97px",
