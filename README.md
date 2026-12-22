@@ -15,7 +15,9 @@ tablet.
 
 - Icon that spins while the fan is on, faster at a higher speed (can be turned
   off).
-- Background color for on and off, each a CSS color or a theme name.
+- Background that follows on/off (a toggle; off keeps Home Assistant's own
+  card background). The two colors default to `#3e4758` and `#292a2e` and can be
+  changed in YAML with any CSS color or theme name.
 - Card height is configurable.
 - Secondary info: the state, last changed, last updated, speed percentage,
   preset mode, direction, oscillating, any attribute, or none.
@@ -49,8 +51,7 @@ type: custom:fan-button-card
 entity: fan.master_bedroom_fan
 ```
 
-A button named after its area, with a fixed height and the colors from a dark
-theme:
+A button named after its area, with a fixed height:
 
 ```yaml
 type: custom:fan-button-card
@@ -58,8 +59,6 @@ entity: fan.master_bedroom_fan
 name:
   type: area
 height: 97px
-background_on: "#3e4758"
-background_off: "#292a2e"
 ```
 
 ### Options
@@ -71,8 +70,9 @@ background_off: "#292a2e"
 | `icon` | the entity's own icon | Any `mdi:` icon. |
 | `height` | `97px` | CSS length. |
 | `animate_icon` | `true` | Spin the icon while the entity is `on`. |
-| `background_on` | primary color mixed into the card background | CSS color or theme name (`primary`, `red`, ...). |
-| `background_off` | the card background | CSS color or theme name. |
+| `state_background` | `true` | On: the card's background follows the state, using `background_on` and `background_off`. Off: the card keeps Home Assistant's own card background. |
+| `background_on` | `#3e4758` | Background while on (YAML only). CSS color or theme name. Used when `state_background` is on. |
+| `background_off` | `#292a2e` | Background while off (YAML only). Used when `state_background` is on. |
 | `icon_color_on` | `primary` | CSS color or theme name. |
 | `icon_color_off` | the theme's state icon color | CSS color or theme name. |
 | `show_secondary_info` | `true` | `false` hides the secondary line. |
@@ -137,8 +137,6 @@ entity: fan.master_bedroom_fan
 name:
   type: area
 height: 97px
-background_on: "#3e4758"
-background_off: "#292a2e"
 ```
 
 ## Development

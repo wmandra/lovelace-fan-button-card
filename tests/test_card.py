@@ -37,7 +37,10 @@ EVALUATE = """async()=>{
   let e=mk({entity:'fan.on'});
   out.defaults={name:q(e,'.name').textContent,secondary:q(e,'.secondary').textContent,spin:q(e,'.icon').classList.contains('spin'),
     height:getComputedStyle(q(e,'ha-card')).height,duration:q(e,'.icon').style.getPropertyValue('--fan-spin-duration')};
-  out.bg_on=q(e,'ha-card').style.background.length>0;
+  out.bg_defaults=[q(e,'ha-card').style.background,q(mk({entity:'fan.off'}),'ha-card').style.background];
+  out.bg_follow_off=[q(mk({entity:'fan.on',state_background:false}),'ha-card').style.background,q(mk({entity:'fan.off',state_background:false,background_on:'red'}),'ha-card').style.background];
+  const base=getComputedStyle(q(mk({entity:'fan.on',state_background:false}),'ha-card')).backgroundColor;
+  out.bg_follow_off_base=base!=='rgb(62, 71, 88)';
 
   e=mk({entity:'fan.off',animate_icon:true});
   out.off={spin:q(e,'.icon').classList.contains('spin'),secondary:q(e,'.secondary').textContent};
@@ -153,6 +156,7 @@ EVALUATE = """async()=>{
   const form=C.getConfigForm();
   out.form=form.schema.map(s=>s.name);
   const flat=form.schema.flatMap(s=>s.schema?s.schema.map(x=>x.name):[s.name]);
+  out.appearance_fields=form.schema.find(x=>x.name==='appearance').schema.map(x=>x.name);
   out.labels_missing=flat.filter(n=>!form.computeLabel({name:n}));
   const nameField=form.schema.find(x=>x.name==='name');
   out.name_selector=[Object.keys(nameField.selector)[0],nameField.context.entity];
@@ -164,7 +168,9 @@ EVALUATE = """async()=>{
 EXPECT = {
     "defaults": {"name": "Master Bedroom Fan Ceiling", "secondary": "On", "spin": True,
                  "height": "97px", "duration": "2s"},
-    "bg_on": True,
+    "bg_defaults": ["rgb(62, 71, 88)", "rgb(41, 42, 46)"],
+    "bg_follow_off": ["", ""],
+    "bg_follow_off_base": True,
     "off": {"spin": False, "secondary": "Off"},
     "fast": "1s",
     "no_anim": False,
@@ -205,7 +211,8 @@ EXPECT = {
     "no_formatter": "on",
     "no_entity": "fan-button-card: 'entity' is required.",
     "form": ["entity", "name", "icon", "show_secondary_info", "secondary_info", "animate_icon", "appearance"],
-    "stub": {"entity": "", "show_secondary_info": True, "secondary_info": "state", "animate_icon": True},
+    "appearance_fields": ["height", "state_background", "icon_color_on", "icon_color_off"],
+    "stub": {"entity": "", "show_secondary_info": True, "secondary_info": "state", "animate_icon": True, "state_background": True},
     "registered": ["fan-button-card"],
 }
 

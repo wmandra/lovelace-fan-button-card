@@ -9,8 +9,10 @@
 //   icon: mdi:fan                       # default: the entity's own icon
 //   height: 97px                        # CSS length
 //   animate_icon: true                  # spin the icon while the fan is on
-//   background_on: ...                  # CSS color or theme name (primary, ...)
-//   background_off: ...
+//   state_background: true              # background follows on/off; false uses
+//                                       # the Home Assistant card background
+//   background_on: "#3e4758"            # CSS color or theme name (primary, ...)
+//   background_off: "#292a2e"           # (YAML only; used when state_background is on)
 //   icon_color_on: primary              # default: primary
 //   icon_color_off: ...                 # default: the theme's state icon color
 //   show_secondary_info: true           # false hides the line
@@ -38,8 +40,9 @@
 const DEFAULTS = {
   height: "97px",
   animate_icon: true,
-  background_on: "color-mix(in srgb, var(--primary-color) 20%, var(--card-background-color))",
-  background_off: "var(--ha-card-background, var(--card-background-color))",
+  state_background: true,
+  background_on: "#3e4758",
+  background_off: "#292a2e",
   icon_color_on: "var(--primary-color)",
   icon_color_off: "var(--state-icon-color)",
   show_secondary_info: true,
@@ -70,14 +73,14 @@ const EDITOR_LABELS = {
   secondary_info: "Secondary info",
   animate_icon: "Animate icon",
   height: "Height",
-  background_on: "Background when on",
-  background_off: "Background when off",
+  state_background: "Background follows state",
   icon_color_on: "Icon color when on",
   icon_color_off: "Icon color when off",
 };
 
 const EDITOR_HELPERS = {
   height: "A CSS length, for example 97px.",
+  state_background: "On: the on and off background colors are used. Off: Home Assistant's card background.",
 };
 
 class FanButtonCard extends HTMLElement {
@@ -166,6 +169,7 @@ class FanButtonCard extends HTMLElement {
           align-items: center;
           gap: 12px;
           padding: 0 12px;
+          background: var(--ha-card-background, var(--card-background-color));
           color: var(--primary-text-color);
           border-radius: var(--ha-card-border-radius, 12px);
           box-shadow: var(--ha-card-box-shadow, none);
@@ -465,7 +469,11 @@ class FanButtonCard extends HTMLElement {
     const on = entity?.state === "on";
     const name = this._name(entity);
     this._card.setAttribute("aria-label", name);
-    this._card.style.background = this._color(on ? config.background_on : config.background_off);
+    // With state_background off the card keeps Home Assistant's own background.
+    this._card.style.background =
+      config.state_background === false
+        ? ""
+        : this._color(on ? config.background_on : config.background_off);
     this._card.style.opacity = entity && entity.state !== "unavailable" ? "" : "0.6";
 
     this._nameEl.textContent = name;
@@ -517,8 +525,7 @@ class FanButtonCard extends HTMLElement {
           flatten: true,
           schema: [
             { name: "height", selector: { text: {} } },
-            { name: "background_on", selector: { ui_color: {} } },
-            { name: "background_off", selector: { ui_color: {} } },
+            { name: "state_background", selector: { boolean: {} } },
             { name: "icon_color_on", selector: { ui_color: {} } },
             { name: "icon_color_off", selector: { ui_color: {} } },
           ],
@@ -535,6 +542,7 @@ class FanButtonCard extends HTMLElement {
       show_secondary_info: true,
       secondary_info: "state",
       animate_icon: true,
+      state_background: true,
     };
   }
 }
