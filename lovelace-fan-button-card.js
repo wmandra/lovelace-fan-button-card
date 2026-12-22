@@ -6,6 +6,7 @@
 //   type: custom:fan-button-card
 //   entity: fan.master_bedroom_fan      # required
 //   name: ...                           # text, or a composable name (below)
+//   name_parts: [area, device]          # composable name from the editor
 //   icon: mdi:fan                       # default: the entity's own icon
 //   height: 97px                        # CSS length
 //   animate_icon: true                  # spin the icon while the fan is on
@@ -29,7 +30,12 @@
 //     - type: text
 //       text: Fan
 //
-// A single {type: area} is also accepted.
+// A single {type: area} is also accepted. The visual editor sets the same
+// thing with name_parts, an ordered list of area, device and entity:
+//
+//   name_parts: [area, device, entity]
+//
+// A plain text name wins over name_parts, which wins over a composable name.
 
 const DEFAULTS = {
   height: "97px",
@@ -56,6 +62,26 @@ const SECONDARY = [
 ];
 
 const HOLD_MS = 500;
+
+const EDITOR_LABELS = {
+  entity: "Entity",
+  name: "Name (text)",
+  name_parts: "Name parts",
+  icon: "Icon",
+  secondary_info: "Secondary info",
+  animate_icon: "Animate icon",
+  height: "Height",
+  background_on: "Background when on",
+  background_off: "Background when off",
+  icon_color_on: "Icon color when on",
+  icon_color_off: "Icon color when off",
+};
+
+const EDITOR_HELPERS = {
+  name: "Leave empty to use the name parts, or the entity's name.",
+  name_parts: "Area, device and entity, in this order, joined with spaces.",
+  height: "A CSS length, for example 97px.",
+};
 
 class FanButtonCard extends HTMLElement {
   constructor() {
@@ -299,8 +325,12 @@ class FanButtonCard extends HTMLElement {
   // The name shown: a plain string, or the parts of a composable name joined
   // with spaces. Falls back to the entity's friendly name.
   _name(entity) {
-    const cfg = this._config.name;
-    if (typeof cfg === "string") return cfg;
+    let cfg = this._config.name;
+    if (typeof cfg === "string" && cfg !== "") return cfg;
+    const picked = this._config.name_parts;
+    if (Array.isArray(picked) && picked.length) {
+      cfg = picked.map((type) => ({ type }));
+    }
 
     const id = this._config.entity;
     const friendly = entity?.attributes?.friendly_name ?? id;
@@ -460,6 +490,30 @@ class FanButtonCard extends HTMLElement {
     return {
       schema: [
         { name: "entity", required: true, selector: { entity: { domain: "fan" } } },
+        {
+          type: "expandable",
+          name: "name_group",
+          title: "Name",
+          flatten: true,
+          schema: [
+            { name: "name", selector: { text: {} } },
+            {
+              name: "name_parts",
+              selector: {
+                select: {
+                  multiple: true,
+                  reorder: true,
+                  mode: "list",
+                  options: [
+                    { value: "area", label: "Area" },
+                    { value: "device", label: "Device" },
+                    { value: "entity", label: "Entity" },
+                  ],
+                },
+              },
+            },
+          ],
+        },
         { name: "icon", selector: { icon: {} } },
         {
           name: "secondary_info",
@@ -485,6 +539,17 @@ class FanButtonCard extends HTMLElement {
           ],
         },
       ],
+      computeLabel: (schema) => EDITOR_LABELS[schema.name],
+      computeHelper: (schema) => EDITOR_HELPERS[schema.name],
+      // A composable name written in YAML cannot be shown in a text field, so
+      // such a card opens in the code editor instead of being overwritten.
+      assertConfig: (config) => {
+        if (config.name !== undefined && typeof config.name !== "string") {
+          throw new Error(
+            "A composable name in 'name' is edited in YAML. Use 'name_parts' for the visual editor."
+          );
+        }
+      },
     };
   }
 
