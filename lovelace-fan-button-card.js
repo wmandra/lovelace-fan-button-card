@@ -497,43 +497,8 @@ class FanButtonCard extends HTMLElement {
     this._setSecondary(entity);
   }
 
-  static getConfigForm() {
-    return {
-      schema: [
-        { name: "entity", required: true, selector: { entity: { domain: "fan" } } },
-        {
-          name: "name",
-          selector: { entity_name: {} },
-          context: { entity: "entity" },
-        },
-        { name: "icon", selector: { icon: {} } },
-        { name: "show_secondary_info", selector: { boolean: {} } },
-        {
-          name: "secondary_info",
-          selector: {
-            select: {
-              mode: "dropdown",
-              options: SECONDARY.map((v) => ({ value: v, label: v })),
-            },
-          },
-        },
-        { name: "animate_icon", selector: { boolean: {} } },
-        {
-          type: "expandable",
-          name: "appearance",
-          title: "Appearance",
-          flatten: true,
-          schema: [
-            { name: "height", selector: { text: {} } },
-            { name: "state_background", selector: { boolean: {} } },
-            { name: "icon_color_on", selector: { ui_color: {} } },
-            { name: "icon_color_off", selector: { ui_color: {} } },
-          ],
-        },
-      ],
-      computeLabel: (schema) => EDITOR_LABELS[schema.name],
-      computeHelper: (schema) => EDITOR_HELPERS[schema.name],
-    };
+  static getConfigElement() {
+    return document.createElement("fan-button-card-editor");
   }
 
   static getStubConfig() {
@@ -545,6 +510,119 @@ class FanButtonCard extends HTMLElement {
       state_background: true,
     };
   }
+}
+
+// The editor's fields. The secondary info dropdown is only offered while the
+// secondary info is shown.
+function editorSchema(config) {
+  return [
+    { name: "entity", required: true, selector: { entity: { domain: "fan" } } },
+    {
+      name: "name",
+      selector: { entity_name: {} },
+      context: { entity: "entity" },
+    },
+    { name: "icon", selector: { icon: {} } },
+    { name: "show_secondary_info", selector: { boolean: {} } },
+    ...(config.show_secondary_info === false
+      ? []
+      : [
+          {
+            name: "secondary_info",
+            selector: {
+              select: {
+                mode: "dropdown",
+                options: SECONDARY.filter((v) => v !== "none").map((v) => ({
+                  value: v,
+                  label: v,
+                })),
+              },
+            },
+          },
+        ]),
+    { name: "animate_icon", selector: { boolean: {} } },
+    {
+      type: "expandable",
+      name: "appearance",
+      title: "Appearance",
+      flatten: true,
+      schema: [
+        { name: "height", selector: { text: {} } },
+        { name: "state_background", selector: { boolean: {} } },
+        { name: "icon_color_on", selector: { ui_color: {} } },
+        { name: "icon_color_off", selector: { ui_color: {} } },
+      ],
+    },
+  ];
+}
+
+// What the editor shows for an option that is not in the config yet, so a
+// toggle reads as the card really behaves. Values equal to these are not saved.
+const EDITOR_DEFAULTS = {
+  show_secondary_info: true,
+  secondary_info: "state",
+  animate_icon: true,
+  state_background: true,
+};
+
+// The card editor: Home Assistant's own form, with the field list rebuilt when
+// the config changes (so a field can be hidden by another field).
+class FanButtonCardEditor extends HTMLElement {
+  constructor() {
+    super();
+    this._config = {};
+    this._hass = undefined;
+    this._form = undefined;
+  }
+
+  setConfig(config) {
+    this._config = config || {};
+    this._render();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    if (this._form) this._form.hass = hass;
+  }
+
+  _render() {
+    if (!this._form) {
+      const form = document.createElement("ha-form");
+      form.computeLabel = (schema) => EDITOR_LABELS[schema.name];
+      form.computeHelper = (schema) => EDITOR_HELPERS[schema.name];
+      form.addEventListener("value-changed", (event) => {
+        event.stopPropagation();
+        this._changed(event.detail.value);
+      });
+      this._form = form;
+      this.appendChild(form);
+    }
+    this._form.hass = this._hass;
+    this._form.data = { ...EDITOR_DEFAULTS, ...this._config };
+    this._form.schema = editorSchema(this._config);
+  }
+
+  _changed(value) {
+    const config = {};
+    for (const [key, val] of Object.entries(value || {})) {
+      if (val === undefined || val === "") continue;
+      if (key in EDITOR_DEFAULTS && val === EDITOR_DEFAULTS[key]) continue;
+      config[key] = val;
+    }
+    this._config = config;
+    this.dispatchEvent(
+      new CustomEvent("config-changed", {
+        detail: { config },
+        bubbles: true,
+        composed: true,
+      })
+    );
+    this._render();
+  }
+}
+
+if (!customElements.get("fan-button-card-editor")) {
+  customElements.define("fan-button-card-editor", FanButtonCardEditor);
 }
 
 if (!customElements.get("fan-button-card")) {

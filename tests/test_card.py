@@ -153,13 +153,31 @@ EVALUATE = """async()=>{
   let err=null;try{document.createElement('fan-button-card').setConfig({})}catch(x){err=x.message}
   out.no_entity=err;
   const C=customElements.get('fan-button-card');
-  const form=C.getConfigForm();
-  out.form=form.schema.map(s=>s.name);
-  const flat=form.schema.flatMap(s=>s.schema?s.schema.map(x=>x.name):[s.name]);
-  out.appearance_fields=form.schema.find(x=>x.name==='appearance').schema.map(x=>x.name);
-  out.labels_missing=flat.filter(n=>!form.computeLabel({name:n}));
-  const nameField=form.schema.find(x=>x.name==='name');
+  out.has_form_static=typeof C.getConfigForm;
+  const ed=C.getConfigElement();
+  out.editor_tag=ed.localName;
+  document.body.appendChild(ed);
+  ed.hass={x:1};
+  ed.setConfig({type:'custom:fan-button-card',entity:'fan.on'});
+  const f=ed.querySelector('ha-form');
+  const names=(sch)=>sch.flatMap(x=>x.schema?x.schema.map(y=>y.name):[x.name]);
+  out.editor_fields=names(f.schema);
+  out.editor_data=f.data;
+  const nameField=f.schema.find(x=>x.name==='name');
   out.name_selector=[Object.keys(nameField.selector)[0],nameField.context.entity];
+  out.labels_missing=names(f.schema).filter(n=>!f.computeLabel({name:n}));
+  out.secondary_options=f.schema.find(x=>x.name==='secondary_info').selector.select.options.map(o=>o.value);
+  // toggling the secondary info off hides the dropdown and saves the change
+  const events=[];ed.addEventListener('config-changed',x=>events.push(x.detail.config));
+  f.dispatchEvent(new CustomEvent('value-changed',{detail:{value:{...f.data,show_secondary_info:false}}}));
+  out.hidden_fields=names(ed.querySelector('ha-form').schema);
+  out.saved=events[0];
+  f.dispatchEvent(new CustomEvent('value-changed',{detail:{value:{...f.data,show_secondary_info:true,name:{type:'area'},height:'80px',icon:''}}}));
+  out.shown_again=names(ed.querySelector('ha-form').schema).includes('secondary_info');
+  out.saved2=events[1];
+  ed.setConfig({entity:'fan.on',show_secondary_info:false,secondary_info:'percentage'});
+  out.stored_hidden=names(ed.querySelector('ha-form').schema).includes('secondary_info');
+  out.appearance_fields=ed.querySelector('ha-form').schema.find(x=>x.name==='appearance').schema.map(x=>x.name);
   out.stub=C.getStubConfig();
   out.registered=window.customCards.map(c=>c.type);
   return out;
@@ -189,8 +207,6 @@ EXPECT = {
               "none": "Master Bedroom Fan Ceiling", "empty_string": "Master Bedroom Fan Ceiling"},
     "floor": "Upstairs Master Bedroom",
     "floor_none": "Master Bedroom Fan Ceiling",
-    "labels_missing": [],
-    "name_selector": ["entity_name", "entity"],
     "names_noreg": "Fan Off",
     "entity_stripped": "Master Bedroom Fan Ceiling",
     "missing": {"name": "fan.nope", "secondary": "—", "icon": "mdi:fan", "opacity": "0.6"},
@@ -210,7 +226,18 @@ EXPECT = {
     "registry_updates": 2,
     "no_formatter": "on",
     "no_entity": "fan-button-card: 'entity' is required.",
-    "form": ["entity", "name", "icon", "show_secondary_info", "secondary_info", "animate_icon", "appearance"],
+    "has_form_static": "undefined",
+    "editor_tag": "fan-button-card-editor",
+    "editor_fields": ["entity", "name", "icon", "show_secondary_info", "secondary_info", "animate_icon", "height", "state_background", "icon_color_on", "icon_color_off"],
+    "editor_data": {"show_secondary_info": True, "secondary_info": "state", "animate_icon": True, "state_background": True, "type": "custom:fan-button-card", "entity": "fan.on"},
+    "name_selector": ["entity_name", "entity"],
+    "labels_missing": [],
+    "secondary_options": ["state", "last-changed", "last-updated", "percentage", "preset-mode", "direction", "oscillating", "attribute"],
+    "hidden_fields": ["entity", "name", "icon", "show_secondary_info", "animate_icon", "height", "state_background", "icon_color_on", "icon_color_off"],
+    "saved": {"type": "custom:fan-button-card", "entity": "fan.on", "show_secondary_info": False},
+    "shown_again": True,
+    "saved2": {"type": "custom:fan-button-card", "entity": "fan.on", "name": {"type": "area"}, "height": "80px"},
+    "stored_hidden": False,
     "appearance_fields": ["height", "state_background", "icon_color_on", "icon_color_off"],
     "stub": {"entity": "", "show_secondary_info": True, "secondary_info": "state", "animate_icon": True, "state_background": True},
     "registered": ["fan-button-card"],
